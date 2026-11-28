@@ -1,0 +1,185 @@
+import java.util.Scanner;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+public class TicketTiendaCompleto {
+
+    public static void main(String[] args) {
+
+        Scanner sc = new Scanner(System.in);
+        
+        java.io.File carpeta = new java.io.File("C:\\ProteccionTicket\\Live fr RL");
+    if (!carpeta.exists()) {
+        System.out.println("Pa' que lo robas.");
+        sc.close();
+        return;
+    }
+        
+        // productos (precios SIN IVA)
+        String[] nombres = {
+            "Coca-Cola 600ml",
+            "Sabritas Original",
+            "Galletas Oreo",
+            "Leche Lala 1L",
+            "Pan Bimbo",
+            "Jugo Del Valle",
+            "Paleta Payaso"
+        };
+
+        // precios SIN IVA
+        double[] preciosSinIva = {
+            18.00,
+            17.00,
+            22.00,
+            28.50,
+            35.00,
+            15.00,
+            12.00
+        };
+
+        // calculo del precio con el IVA (16%)
+        double[] preciosConIva = new double[preciosSinIva.length];
+        for (int i = 0; i < preciosSinIva.length; i++) {
+            preciosConIva[i] = preciosSinIva[i] * 1.16; // precio + 16%
+        }
+
+        int[] cantidades = new int[nombres.length];
+
+        int opcion;
+        boolean seguirComprando = true;
+
+        // menu principal
+        while (seguirComprando) {
+
+            System.out.println("\n==================== MENÚ DE PRODUCTOS ====================");
+            for (int i = 0; i < nombres.length; i++) {
+                double iva = preciosSinIva[i] * 0.16;
+                System.out.printf("%d. %-18s $%5.2f + $%5.2f IVA = $%6.2f%n",
+                        (i + 1), nombres[i], preciosSinIva[i], iva, preciosConIva[i]);
+            }
+            System.out.println("------------------------------------------------------------");
+            System.out.println("8. Eliminar un producto del carrito");
+            System.out.println("0. Terminar compra");
+            System.out.print("Elige una opción: ");
+            opcion = sc.nextInt();
+
+            switch (opcion) {
+
+                case 0:
+                    seguirComprando = false;
+                    break;
+
+                case 1: case 2: case 3: case 4: case 5: case 6: case 7:
+                    System.out.print("¿Cuántos quieres llevar? (1-10): ");
+                    int cantidad = sc.nextInt();
+
+                    if (cantidad >= 1 && cantidad <= 10) {
+                        cantidades[opcion - 1] += cantidad;
+                        System.out.println("→ Agregaste " + cantidad + " de " + nombres[opcion - 1]);
+                    } else {
+                        System.out.println("Cantidad no válida. Debe ser entre 1 y 10.");
+                    }
+                    break;
+
+                case 8: // eliminar un producto
+                    System.out.println("\n--- PRODUCTOS EN TU CARRITO ---");
+                    boolean hayAlgo = false;
+                    for (int i = 0; i < nombres.length; i++) {
+                        if (cantidades[i] > 0) {
+                            System.out.printf("%d. %s (tienes %d)%n", (i + 1), nombres[i], cantidades[i]);
+                            hayAlgo = true;
+                        }
+                    }
+
+                    if (!hayAlgo) {
+                        System.out.println("El carrito está vacío.");
+                        break;
+                    }
+
+                    System.out.print("¿Qué producto quieres eliminar? (número): ");
+                    int eliminar = sc.nextInt();
+
+                    if (eliminar >= 1 && eliminar <= 7 && cantidades[eliminar - 1] > 0) {
+                        System.out.print("¿Cuántos quieres quitar? (1-" + cantidades[eliminar - 1] + "): ");
+                        int cantidadEliminar = sc.nextInt();
+
+                        if (cantidadEliminar >= 1 && cantidadEliminar <= cantidades[eliminar - 1]) {
+                            cantidades[eliminar - 1] -= cantidadEliminar;
+                            System.out.println("→ Eliminaste " + cantidadEliminar + " de " + nombres[eliminar - 1]);
+                        } else {
+                            System.out.println("Cantidad no válida.");
+                        }
+                    } else {
+                        System.out.println("Producto no válido o no tienes ese producto.");
+                    }
+                    break;
+
+                default:
+                    System.out.println("Opción no válida. Intenta de nuevo.");
+            }
+        }
+
+        // calculos
+        double subtotal = 0;      // sin IVA
+        double totalIva = 0;      // solo el IVA
+        double total = 0;         // con IVA
+
+        for (int i = 0; i < nombres.length; i++) {
+            subtotal += preciosSinIva[i] * cantidades[i];
+            totalIva += (preciosSinIva[i] * 0.16) * cantidades[i];
+            total += preciosConIva[i] * cantidades[i];
+        }
+
+        // linea para la fecha
+        LocalDateTime ahora = LocalDateTime.now();
+        DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
+        String fechaHora = ahora.format(formato);
+        
+        
+        // impresion del ticket
+        System.out.println("\n==================================================");
+        System.out.println("     TIENDA PELON PELONETE CABEZA DE COHETE");
+        System.out.println("Fecha: " + fechaHora);
+        System.out.println("==================================================");
+        System.out.println("Cant  Producto                           Subtotal");
+        System.out.println("--------------------------------------------------");
+
+        boolean hayProductos = false;
+        for (int i = 0; i < nombres.length; i++) {
+            if (cantidades[i] > 0) {
+                hayProductos = true;
+                double sub = preciosConIva[i] * cantidades[i];
+                System.out.printf("%-4d  %-34s $%6.2f%n", cantidades[i], nombres[i], sub);
+            }
+        }
+
+        if (!hayProductos) {
+            System.out.println("No se compró ningún producto.");
+            System.out.println("==================================================");
+            sc.close();
+            return;
+        }
+
+        System.out.println("--------------------------------------------------");
+        System.out.printf("SUBTOTAL (sin IVA):                     $%6.2f%n", subtotal);
+        System.out.printf("IVA (16%%):                              $%6.2f%n", totalIva);
+        System.out.printf("TOTAL:                                  $%6.2f%n", total);
+        System.out.println("==================================================");
+
+        // pago y el cambio
+        System.out.print("\n¿Con cuánto paga el cliente? $");
+        double pago = sc.nextDouble();
+
+        if (pago < total) {
+            System.out.println("¡El pago es insuficiente!");
+        } else {
+            double cambio = pago - total;
+            System.out.printf("Cambio: $%.2f%n", cambio);
+            System.out.println("==================================================");
+            System.out.println("              ¡Gracias por su compra!");
+            System.out.println("==================================================");
+        }
+
+        sc.close();
+    }
+}
